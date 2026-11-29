@@ -10,7 +10,7 @@
     <link rel="stylesheet" href="style.css">
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-    <script src="https://unpkg.com/html5-qrcode"></script>
+    <script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
 </head>
 
 <body>
@@ -139,6 +139,7 @@
             <p class="muted">Use your camera to read an existing order sticker.</p>
 
             <div id="reader"></div>
+            <p id="scanStatus" class="scan-status" hidden></p>
 
             <div class="button-group">
                 <button id="startScanner" class="btn primary" type="button">Start scanner</button>
@@ -183,7 +184,7 @@
         <div class="tag-notes" id="tNotes"></div>
 
         <div class="tag-foot">
-<!--            <span>TEXTRACK APPAREL SYSTEMS</span>-->
+            <span>TEXTRACK APPAREL SYSTEMS</span>
             <span>FABRIC &amp; PRODUCTION DETAILS</span>
         </div>
     </div>

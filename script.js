@@ -261,9 +261,7 @@ async function onScanSuccess(decodedText) {
 
         prepareSticker(order);
 
-        if (html5QrCode && html5QrCode.isScanning) {
-            await html5QrCode.stop();
-        }
+        await resetScanner();
 
         startScannerBtn.hidden = false;
         stopScannerBtn.hidden = true;
@@ -280,38 +278,96 @@ async function onScanSuccess(decodedText) {
 }
 
 // 10. Start / stop scanner
+const scanStatus = document.getElementById("scanStatus");
+
+function setScanStatus(text) {
+    scanStatus.textContent = text || "";
+    scanStatus.hidden = !text;
+}
+
+function cameraErrorMessage(error) {
+    const name = (error && error.name) || "";
+    const msg = String((error && error.message) || error || "");
+
+    if (!window.isSecureContext) {
+        return "The camera only works on a secure (https) page. Open the website using its https:// link.";
+    }
+    if (name === "NotAllowedError" || /permission|denied|allowed/i.test(msg)) {
+        return "Camera permission was blocked. Allow camera access for this site in your browser settings, then tap Start scanner again.";
+    }
+    if (name === "NotFoundError" || /no camera|not found|requested device/i.test(msg)) {
+        return "No camera was found on this device.";
+    }
+    if (name === "NotReadableError" || /in use|could not start/i.test(msg)) {
+        return "The camera is being used by another app or browser tab. Close it and try again.";
+    }
+    return "Unable to start the camera: " + msg;
+}
+
+async function resetScanner() {
+    if (!html5QrCode) return;
+    try { if (html5QrCode.isScanning) await html5QrCode.stop(); } catch (e) {}
+    try { html5QrCode.clear(); } catch (e) {}
+    html5QrCode = null;
+}
+
+async function startCamera(cameraConfig) {
+    await resetScanner();
+
+    html5QrCode = new Html5Qrcode("reader", {
+        verbose: false,
+        experimentalFeatures: { useBarCodeDetectorIfSupported: true }
+    });
+
+    await html5QrCode.start(
+        cameraConfig,
+        {
+            fps: 10,
+            // scan box = 75% of the video's smaller side (works on phones and PCs)
+            qrbox: (w, h) => {
+                const side = Math.floor(Math.min(w, h) * 0.75);
+                return { width: side, height: side };
+            }
+        },
+        onScanSuccess,
+        () => {}   // ignore "no QR found in this frame"
+    );
+}
+
 startScannerBtn.addEventListener("click", async function () {
+    setScanStatus("");
+
+    if (typeof Html5Qrcode === "undefined") {
+        setScanStatus("The scanner library did not load. Check your internet connection and refresh the page.");
+        return;
+    }
+
+    startScannerBtn.disabled = true;
+
     try {
-        if (typeof Html5Qrcode === "undefined") {
-            throw new Error("QR scanner library is not loaded.");
+        try {
+            await startCamera({ facingMode: "environment" });   // phone back camera
+        } catch (firstError) {
+            if (!window.isSecureContext || /permission|denied|allowed/i.test(String(firstError))) throw firstError;
+            await startCamera({ facingMode: "user" });          // laptop webcam / front camera
         }
-
-        html5QrCode = new Html5Qrcode("reader");
-
-        await html5QrCode.start(
-            { facingMode: "environment" },
-            { fps: 10, qrbox: { width: 250, height: 250 } },
-            onScanSuccess
-        );
 
         startScannerBtn.hidden = true;
         stopScannerBtn.hidden = false;
 
     } catch (error) {
-        alert("Unable to start camera: " + error.message);
+        await resetScanner();
+        setScanStatus(cameraErrorMessage(error));
+    } finally {
+        startScannerBtn.disabled = false;
     }
 });
 
 stopScannerBtn.addEventListener("click", async function () {
-    try {
-        if (html5QrCode && html5QrCode.isScanning) {
-            await html5QrCode.stop();
-        }
-        startScannerBtn.hidden = false;
-        stopScannerBtn.hidden = true;
-    } catch (error) {
-        alert("Unable to stop camera: " + error.message);
-    }
+    await resetScanner();
+    setScanStatus("");
+    startScannerBtn.hidden = false;
+    stopScannerBtn.hidden = true;
 });
 
 // 11. Init
