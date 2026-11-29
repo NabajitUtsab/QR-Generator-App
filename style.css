@@ -1,0 +1,211 @@
+:root {
+    --ink: #13213c;
+    --ink-soft: #3b4a66;
+    --muted: #66758f;
+    --paper: #eef1f5;
+    --card: #ffffff;
+    --line: #d9dfe8;
+    --blue: #2454e6;
+    --green: #178a4c;
+    --red: #d63a3a;
+    --radius: 10px;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+    font-family: "IBM Plex Sans", "Segoe UI", Arial, sans-serif;
+    background: var(--paper);
+    color: var(--ink);
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+}
+
+/* Header */
+.topbar { background: var(--ink); color: #fff; }
+.topbar-inner {
+    max-width: 1040px; margin: 0 auto; padding: 22px 20px;
+    display: flex; align-items: center; gap: 16px;
+}
+.brand-mark {
+    width: 48px; height: 48px; border-radius: 10px;
+    background: #ffffff1a; display: grid; place-items: center; flex-shrink: 0;
+}
+.topbar h1 { font-size: 22px; font-weight: 600; letter-spacing: -0.01em; }
+.topbar p { color: #b8c4da; font-size: 14px; }
+
+/* Layout */
+.container {
+    width: 92%; max-width: 1040px; margin: 28px auto;
+    display: grid; grid-template-columns: 1fr 1fr; gap: 24px; align-items: start;
+}
+
+.card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 26px;
+}
+.card h2 { font-size: 18px; font-weight: 600; margin-bottom: 20px; }
+.muted { color: var(--muted); font-size: 14px; }
+
+/* Form */
+#orderForm { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.full { grid-column: 1 / -1; }
+
+.form-group label {
+    display: block; font-size: 13px; font-weight: 600;
+    color: var(--ink-soft); margin-bottom: 6px;
+}
+.form-group input {
+    width: 100%; padding: 11px 12px; font: inherit; font-size: 15px;
+    color: var(--ink); background: #fff;
+    border: 1px solid #c3ccda; border-radius: 7px; outline: none;
+    transition: border-color .15s, box-shadow .15s;
+}
+.form-group input::placeholder { color: #9aa6ba; }
+.form-group input:focus {
+    border-color: var(--blue); box-shadow: 0 0 0 3px rgba(36,84,230,.15);
+}
+
+.req { color: var(--red); }
+.form-hint { font-size: 13px; color: var(--muted); margin: -10px 0 16px; }
+
+/* Buttons */
+.btn {
+    padding: 12px 20px; border: 0; border-radius: 7px;
+    color: #fff; font: inherit; font-size: 14px; font-weight: 600;
+    cursor: pointer; transition: filter .15s, transform .1s;
+}
+.btn:hover { filter: brightness(1.1); }
+.btn:active { transform: translateY(1px); }
+.btn:focus-visible { outline: 3px solid rgba(36,84,230,.4); outline-offset: 2px; }
+.primary { background: var(--blue); }
+.success { background: var(--green); }
+.danger { background: var(--red); }
+
+.button-group { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+
+/* Result */
+.result-card { text-align: center; }
+.qr-frame {
+    display: inline-block; padding: 14px; background: #fff;
+    border: 1px solid var(--line); border-radius: var(--radius); margin-bottom: 12px;
+}
+#qrCode { display: flex; justify-content: center; }
+/* qrcodejs creates a canvas AND an img: always show the canvas, hide the img */
+#qrCode canvas { display: block !important; }
+#qrCode img { display: none !important; }
+.scan-info { color: var(--muted); font-size: 14px; margin-bottom: 18px; }
+
+.order-preview {
+    margin-top: 22px; text-align: left; background: #f6f8fb;
+    border: 1px solid var(--line); border-radius: 8px; padding: 6px 16px;
+}
+.order-preview p {
+    display: flex; justify-content: space-between; gap: 16px;
+    padding: 9px 0; border-bottom: 1px solid var(--line); font-size: 14px;
+}
+.order-preview p:last-child { border-bottom: 0; }
+.order-preview strong { color: var(--muted); font-weight: 500; }
+.order-preview span { font-weight: 600; text-align: right; overflow-wrap: anywhere; }
+
+/* Empty state */
+.empty-card { text-align: center; padding: 48px 26px; border-style: dashed; background: transparent; }
+.empty-card h2 { margin-bottom: 8px; }
+.empty-card p { color: var(--muted); font-size: 14px; max-width: 280px; margin: 0 auto; }
+.empty-icon { color: #9aa6ba; margin-bottom: 14px; }
+
+/* Scanner */
+.scanner-card { grid-column: 1 / -1; text-align: center; }
+.scanner-card .muted { margin: -10px 0 14px; }
+#reader { width: 100%; max-width: 440px; margin: 0 auto 14px; border-radius: 8px; overflow: hidden; }
+#reader:empty { display: none; }
+#scanResult { margin-top: 18px; }
+#scanResult .order-preview { max-width: 440px; margin: 0 auto; }
+#scanResult .button-group { margin-top: 16px; }
+.scan-error { color: var(--red); font-size: 14px; font-weight: 500; }
+
+footer { text-align: center; padding: 22px; color: var(--muted); font-size: 13px; }
+
+/* Tag / sticker (hidden on screen, shown only when printing) */
+#printArea { display: none; }
+
+.tag {
+    width: 125mm; margin: 0; padding: 5mm 6mm 4mm;
+    border: 0.7mm solid #000; border-radius: 4mm;
+    background: #fff; color: #000; font-family: Arial, Helvetica, sans-serif;
+}
+.mono { font-family: "Courier New", Consolas, monospace; }
+
+.tag-head { display: flex; justify-content: space-between; gap: 4mm; padding-bottom: 3mm; border-bottom: 0.8mm solid #000; }
+.kicker { font: bold 8px "Courier New", Consolas, monospace; letter-spacing: .08em; }
+.buyer { font-size: 24px; font-weight: 900; line-height: 1.15; margin: 1mm 0; overflow-wrap: anywhere; }
+.style-pill {
+    display: inline-block; background: #000; color: #fff;
+    font-size: 12px; font-weight: bold; padding: 0.6mm 2.5mm; border-radius: 3mm;
+}
+.style-pill:empty { display: none; }
+.tag-head-right { text-align: right; flex-shrink: 0; }
+.badge { display: inline-block; background: #000; color: #fff; font-weight: 900; font-size: 13px; letter-spacing: .08em; padding: 2.5mm 4mm; }
+.tdate { font: bold 9px "Courier New", Consolas, monospace; margin-top: 2mm; }
+
+.tag-body { display: flex; gap: 5mm; padding: 3mm 0; align-items: flex-start; }
+.tag-main { flex: 1; min-width: 0; }
+
+.order-box { background: #e8edf4; border: 0.3mm solid #9aa6ba; border-radius: 1.5mm; padding: 1.5mm 2.5mm; margin-bottom: 2mm; }
+.t-label { font: bold 8px "Courier New", Consolas, monospace; letter-spacing: .06em; }
+.order-box .t-value { font: bold 16px "Courier New", Consolas, monospace; margin-top: 0.5mm; overflow-wrap: anywhere; }
+
+.t-row { display: flex; justify-content: space-between; align-items: center; gap: 3mm; padding: 1.6mm 0; border-bottom: 0.3mm solid #bbb; }
+.t-row .lbl { font-size: 10px; font-weight: bold; }
+.t-row .val { font-size: 12px; font-weight: bold; text-align: right; overflow-wrap: anywhere; }
+.dot { display: inline-block; width: 3.2mm; height: 3.2mm; border-radius: 50%; border: 0.3mm solid #000; margin-right: 1.5mm; vertical-align: -0.5mm; }
+
+.t-pair { display: flex; gap: 4mm; padding: 1.6mm 0; border-bottom: 0.3mm solid #bbb; }
+.t-pair > div { flex: 1; }
+.t-pair .big { font-size: 15px; font-weight: bold; margin-top: 0.5mm; }
+.t-pair .t-label { font-family: Arial, sans-serif; font-size: 9px; letter-spacing: 0; }
+
+.t-block { padding: 1.6mm 0; border-bottom: 0.3mm solid #bbb; }
+.t-block .t-label { font-family: Arial, sans-serif; font-size: 9px; letter-spacing: 0; }
+.t-block .big { font-size: 12px; font-weight: bold; margin-top: 0.5mm; overflow-wrap: anywhere; }
+
+.qr-box { flex-shrink: 0; width: 46mm; border: 0.7mm solid #000; border-radius: 3mm; padding: 3mm 2mm; text-align: center; }
+#stickerQR { display: flex; justify-content: center; }
+#stickerQR canvas { display: block !important; width: 34mm !important; height: 34mm !important; }
+#stickerQR img { display: none !important; }
+.qr-cap { font: bold 8px "Courier New", Consolas, monospace; letter-spacing: .15em; margin-top: 2mm; }
+.qr-id { font: 7px "Courier New", Consolas, monospace; margin-top: 0.5mm; overflow-wrap: anywhere; }
+
+.tag-notes { border-top: 0.8mm solid #000; padding: 2mm 0; font-size: 11px; line-height: 1.5; }
+.tag-notes:empty { display: none; }
+.tag-notes strong { font-weight: 900; }
+.tag-foot { display: flex; justify-content: space-between; gap: 3mm; border-top: 0.8mm solid #000; padding-top: 1.5mm; font: bold 7px "Courier New", Consolas, monospace; }
+
+/* Mobile */
+@media (max-width: 760px) {
+    .container { grid-template-columns: 1fr; width: 94%; }
+    .scanner-card { grid-column: auto; }
+    .topbar h1 { font-size: 18px; }
+    .button-group .btn { flex: 1; }
+    .card { padding: 20px; }
+}
+
+/* ===== PRINT / SAVE AS PDF: tag only (one page) ===== */
+@media print {
+    @page { size: A4 portrait; margin: 8mm; }   /* A4 paper, sticker starts at the top-left corner */
+
+    html, body {
+        background: #fff !important; margin: 0 !important; padding: 0 !important;
+        height: auto !important;
+        -webkit-print-color-adjust: exact; print-color-adjust: exact;
+    }
+
+    /* Remove the whole website from the print layout */
+    #app { display: none !important; }
+
+    #printArea { display: block !important; }
+
+    .tag { margin: 0 !important; page-break-inside: avoid; break-inside: avoid; }
+}

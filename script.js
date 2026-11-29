@@ -1,0 +1,322 @@
+// ==========================================
+// ORDER STICKER QR CODE GENERATOR
+// ==========================================
+
+// One list drives the form, QR text, scan parser, preview and sticker.
+// id    = input id in index.html
+// label = text stored in the QR code and shown on screen
+// short = shorter label for the printed sticker
+const FIELDS = [
+    { id: "buyerName",       label: "Buyer Name",       required: true, short: "Buyer" },
+    { id: "acName",          label: "A/C Name",         short: "A/C Name" },
+    { id: "workOrderNo",     label: "4H Work Order No", short: "4H W/O No" },
+    { id: "itemDescription", label: "Item Description", required: true, short: "Item" },
+    { id: "gsm",             label: "GSM",              required: true, short: "GSM" },
+    { id: "dia",             label: "Dia",              short: "Dia" },
+    { id: "color",           label: "Color",            required: true, short: "Color" },
+    { id: "batchNo",         label: "Batch/Lot No",     short: "Batch/Lot" },
+    { id: "size",            label: "Size",             short: "Size" },
+    { id: "shadeNo",         label: "Shade/Art No",     short: "Shade/Art" },
+    { id: "styleNo",         label: "Style No",         required: true, short: "Style No" },
+    { id: "poNo",            label: "P/O No",           required: true, short: "P/O No" },
+    { id: "supplierName",    label: "Supplier Name",    short: "Supplier" },
+    { id: "receivedDate",    label: "Received Date",    short: "Received" },
+    { id: "quantity",        label: "Quantity",         short: "Quantity" }
+];
+
+const orderForm = document.getElementById("orderForm");
+const resultSection = document.getElementById("resultSection");
+const emptyCard = document.getElementById("emptyCard");
+const qrCodeContainer = document.getElementById("qrCode");
+const orderPreview = document.getElementById("orderPreview");
+
+const stickerQR = document.getElementById("stickerQR");
+
+const downloadBtn = document.getElementById("downloadBtn");
+const printBtn = document.getElementById("printBtn");
+
+const startScannerBtn = document.getElementById("startScanner");
+const stopScannerBtn = document.getElementById("stopScanner");
+const scanResult = document.getElementById("scanResult");
+
+let currentOrder = null;
+let currentQR = null;
+let html5QrCode = null;
+let stickerReady = false;
+
+// yyyy-mm-dd (date input) -> dd-mm-yyyy
+function formatDate(value) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+    return m ? `${m[3]}-${m[2]}-${m[1]}` : value;
+}
+
+// 1. Read form
+function getOrderData() {
+    const order = {};
+    FIELDS.forEach(f => {
+        let v = document.getElementById(f.id).value.trim();
+        if (f.id === "receivedDate") v = formatDate(v);
+        order[f.id] = v;
+    });
+    return order;
+}
+
+// 2. Order -> QR text (one "Label: value" per line)
+function createOrderQRData(order) {
+    return FIELDS
+        .filter(f => order[f.id])          // optional fields left empty are skipped
+        .map(f => `${f.label}: ${order[f.id]}`)
+        .join("\n");
+}
+
+// 3. Generate QR
+function generateQR(data, container, size = 200) {
+    container.replaceChildren();
+
+    new QRCode(container, {
+        text: data,
+        width: size,
+        height: size,
+        colorDark: "#000000",
+        colorLight: "#ffffff",
+        correctLevel: QRCode.CorrectLevel.L   // more details = lower density, easier to scan
+    });
+
+    // qrcodejs draws a <canvas> right away, but later hides it (inline style)
+    // and fills an <img>. CSS keeps the canvas visible and hides the <img>.
+}
+
+// 4. Order rows on screen
+function displayOrder(order, target) {
+    target.replaceChildren();
+
+    FIELDS.forEach(f => {
+        if (!order[f.id]) return;          // skip empty optional fields
+        const p = document.createElement("p");
+        const strong = document.createElement("strong");
+        const span = document.createElement("span");
+        strong.textContent = f.label;
+        span.textContent = order[f.id];
+        p.append(strong, span);
+        target.appendChild(p);
+    });
+}
+
+// 5. Fill the hidden tag: only filled-in fields, QR on the right
+function mk(tag, cls, text) {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text !== undefined) e.textContent = text;
+    return e;
+}
+
+function prepareSticker(order) {
+    // The printed tag shows ONLY the required fields.
+    // The QR code still holds everything that was filled in.
+
+    // Header
+    document.getElementById("tBuyer").textContent = order.buyerName;
+    document.getElementById("tStyle").textContent = "STYLE: " + order.styleNo;
+    document.getElementById("tDate").textContent = "";
+    document.getElementById("tId").textContent = "ID: " + order.poNo;
+
+    const main = document.getElementById("tagMain");
+    main.replaceChildren();
+
+    // P/O number box
+    const box = mk("div", "order-box");
+    box.append(mk("div", "t-label", "ORDER / P/O NO:"), mk("div", "t-value", order.poNo));
+    main.appendChild(box);
+
+    // Colour (with a colour dot when the text is a valid CSS colour, e.g. "Navy")
+    if (order.color) {
+        const row = mk("div", "t-row");
+        const val = mk("span", "val");
+        if (window.CSS && CSS.supports("color", order.color)) {
+            const dot = mk("span", "dot");
+            dot.style.background = order.color;
+            val.appendChild(dot);
+        }
+        val.appendChild(document.createTextNode(order.color.toUpperCase()));
+        row.append(mk("span", "lbl", "COLOUR:"), val);
+        main.appendChild(row);
+    }
+
+    // GSM
+    const pair = mk("div", "t-pair");
+    const cell = mk("div");
+    cell.append(mk("div", "t-label", "GSM:"), mk("div", "big", order.gsm));
+    pair.appendChild(cell);
+    main.appendChild(pair);
+
+    // Item description
+    const item = mk("div", "t-block");
+    item.append(mk("div", "t-label", "ITEM DESCRIPTION:"), mk("div", "big", order.itemDescription));
+    main.appendChild(item);
+
+    generateQR(createOrderQRData(order), stickerQR, 400);
+    stickerReady = true;
+}
+
+function printSticker() {
+    if (!stickerReady) {
+        alert("Please generate or scan a QR code first.");
+        return;
+    }
+    window.print();
+}
+
+// 6. Form submit
+orderForm.addEventListener("submit", function (event) {
+    event.preventDefault();
+
+    currentOrder = getOrderData();
+
+    if (FIELDS.some(f => f.required && !currentOrder[f.id])) {
+        alert("Please fill in all required fields (*).");
+        return;
+    }
+
+    currentQR = createOrderQRData(currentOrder);
+
+    generateQR(currentQR, qrCodeContainer, 260);
+    displayOrder(currentOrder, orderPreview);
+    prepareSticker(currentOrder);
+
+    emptyCard.hidden = true;
+    resultSection.hidden = false;
+
+    if (window.innerWidth <= 760) {
+        resultSection.scrollIntoView({ behavior: "smooth" });
+    }
+});
+
+// 7. Download PNG
+downloadBtn.addEventListener("click", function () {
+    if (!currentQR || !currentOrder) {
+        alert("Please generate a QR code first.");
+        return;
+    }
+
+    const canvas = qrCodeContainer.querySelector("canvas");
+    const image = qrCodeContainer.querySelector("img");
+    let imageURL;
+
+    if (canvas) imageURL = canvas.toDataURL("image/png");
+    else if (image && image.src) imageURL = image.src;
+    else { alert("QR code not found."); return; }
+
+    const safeName = currentOrder.poNo.replace(/[^\w\-]+/g, "_");
+
+    const link = document.createElement("a");
+    link.href = imageURL;
+    link.download = `QR_${safeName}.png`;
+    link.click();
+});
+
+printBtn.addEventListener("click", printSticker);
+
+// 8. Parse scanned text
+function parseOrderQR(decodedText) {
+    const byLabel = {};
+    FIELDS.forEach(f => { byLabel[f.label.toLowerCase()] = f.id; });
+
+    const order = {};
+
+    decodedText.split(/\r?\n/).forEach(line => {
+        const i = line.indexOf(":");
+        if (i === -1) return;
+
+        const id = byLabel[line.substring(0, i).trim().toLowerCase()];
+        if (id) order[id] = line.substring(i + 1).trim();
+    });
+
+    if (!FIELDS.every(f => !f.required || order[f.id])) {
+        throw new Error("Invalid or incomplete order QR code.");
+    }
+    return order;
+}
+
+// 9. Scan success
+async function onScanSuccess(decodedText) {
+    try {
+        const order = parseOrderQR(decodedText);
+
+        scanResult.replaceChildren();
+
+        const preview = document.createElement("div");
+        preview.className = "order-preview";
+        displayOrder(order, preview);
+
+        const group = document.createElement("div");
+        group.className = "button-group";
+        const scanPrint = document.createElement("button");
+        scanPrint.type = "button";
+        scanPrint.className = "btn primary";
+        scanPrint.textContent = "Print sticker";
+        scanPrint.addEventListener("click", printSticker);
+        group.appendChild(scanPrint);
+
+        scanResult.append(preview, group);
+
+        prepareSticker(order);
+
+        if (html5QrCode && html5QrCode.isScanning) {
+            await html5QrCode.stop();
+        }
+
+        startScannerBtn.hidden = false;
+        stopScannerBtn.hidden = true;
+
+        scanResult.scrollIntoView({ behavior: "smooth", block: "nearest" });
+
+    } catch (error) {
+        scanResult.replaceChildren();
+        const msg = document.createElement("p");
+        msg.className = "scan-error";
+        msg.textContent = error.message;
+        scanResult.appendChild(msg);
+    }
+}
+
+// 10. Start / stop scanner
+startScannerBtn.addEventListener("click", async function () {
+    try {
+        if (typeof Html5Qrcode === "undefined") {
+            throw new Error("QR scanner library is not loaded.");
+        }
+
+        html5QrCode = new Html5Qrcode("reader");
+
+        await html5QrCode.start(
+            { facingMode: "environment" },
+            { fps: 10, qrbox: { width: 250, height: 250 } },
+            onScanSuccess
+        );
+
+        startScannerBtn.hidden = true;
+        stopScannerBtn.hidden = false;
+
+    } catch (error) {
+        alert("Unable to start camera: " + error.message);
+    }
+});
+
+stopScannerBtn.addEventListener("click", async function () {
+    try {
+        if (html5QrCode && html5QrCode.isScanning) {
+            await html5QrCode.stop();
+        }
+        startScannerBtn.hidden = false;
+        stopScannerBtn.hidden = true;
+    } catch (error) {
+        alert("Unable to stop camera: " + error.message);
+    }
+});
+
+// 11. Init
+window.addEventListener("DOMContentLoaded", function () {
+    resultSection.hidden = true;
+    stopScannerBtn.hidden = true;
+    document.getElementById("receivedDate").valueAsDate = new Date();  // default: today
+});

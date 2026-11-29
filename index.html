@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Order Sticker QR Generator</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script src="https://unpkg.com/html5-qrcode"></script>
+</head>
+
+<body>
+
+<!-- ============ SCREEN UI ============ -->
+<div id="app">
+
+    <header class="topbar">
+        <div class="topbar-inner">
+            <div class="brand-mark" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/>
+                    <rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v0M17 20h4M20 17v3"/>
+                </svg>
+            </div>
+            <div>
+                <h1>Order Sticker Management</h1>
+                <p>QR code generator and sticker printing</p>
+            </div>
+        </div>
+    </header>
+
+    <main class="container">
+
+        <!-- Order form -->
+        <section class="card" id="formSection">
+            <h2>Order information</h2>
+            <p class="form-hint"><span class="req">*</span> Required. Other fields are optional.</p>
+
+            <form id="orderForm" autocomplete="off">
+                <div class="form-group full">
+                    <label for="buyerName">Buyer name <span class="req">*</span></label>
+                    <input type="text" id="buyerName" placeholder="Enter buyer name" required>
+                </div>
+                <div class="form-group full">
+                    <label for="acName">A/C name</label>
+                    <input type="text" id="acName" placeholder="Enter A/C name">
+                </div>
+                <div class="form-group full">
+                    <label for="workOrderNo">4H work order no</label>
+                    <input type="text" id="workOrderNo" placeholder="Enter work order number">
+                </div>
+                <div class="form-group full">
+                    <label for="itemDescription">Item description <span class="req">*</span></label>
+                    <input type="text" id="itemDescription" placeholder="e.g. Single Jersey" required>
+                </div>
+                <div class="form-group">
+                    <label for="gsm">GSM <span class="req">*</span></label>
+                    <input type="text" id="gsm" placeholder="e.g. 180" required>
+                </div>
+                <div class="form-group">
+                    <label for="dia">Dia</label>
+                    <input type="text" id="dia" placeholder="e.g. 30">
+                </div>
+                <div class="form-group">
+                    <label for="color">Color <span class="req">*</span></label>
+                    <input type="text" id="color" placeholder="Enter color" required>
+                </div>
+                <div class="form-group">
+                    <label for="batchNo">Batch / Lot no</label>
+                    <input type="text" id="batchNo" placeholder="Enter batch or lot number">
+                </div>
+                <div class="form-group">
+                    <label for="size">Size</label>
+                    <input type="text" id="size" placeholder="e.g. 30">
+                </div>
+                <div class="form-group">
+                    <label for="shadeNo">Shade / Art no</label>
+                    <input type="text" id="shadeNo" placeholder="Enter shade or art number">
+                </div>
+                <div class="form-group">
+                    <label for="styleNo">Style no <span class="req">*</span></label>
+                    <input type="text" id="styleNo" placeholder="Enter style number" required>
+                </div>
+                <div class="form-group">
+                    <label for="poNo">P/O no <span class="req">*</span></label>
+                    <input type="text" id="poNo" placeholder="Enter P/O number" required>
+                </div>
+                <div class="form-group full">
+                    <label for="supplierName">Supplier name</label>
+                    <input type="text" id="supplierName" placeholder="Enter supplier name">
+                </div>
+                <div class="form-group">
+                    <label for="receivedDate">Received date</label>
+                    <input type="date" id="receivedDate">
+                </div>
+                <div class="form-group">
+                    <label for="quantity">Quantity</label>
+                    <input type="text" id="quantity" placeholder="e.g. 500 kg / 120 pcs">
+                </div>
+
+                <button type="submit" class="btn primary full">Generate QR code</button>
+            </form>
+        </section>
+
+        <!-- QR result -->
+        <section class="card result-card" id="resultSection" hidden>
+            <h2>Generated QR code</h2>
+
+            <div class="qr-frame"><div id="qrCode"></div></div>
+            <p class="scan-info">Scan this code to read the order details.</p>
+
+            <div class="button-group">
+                <button id="downloadBtn" class="btn success" type="button">Download QR</button>
+                <button id="printBtn" class="btn primary" type="button">Print sticker</button>
+            </div>
+
+            <div class="order-preview" id="orderPreview"></div>
+        </section>
+
+        <!-- Placeholder shown before first generation -->
+        <section class="card empty-card" id="emptyCard">
+            <div class="empty-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="1.5">
+                    <rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/>
+                    <rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM17 20h4M20 17v3"/>
+                </svg>
+            </div>
+            <h2>No QR code yet</h2>
+            <p>Fill in the order details and select <strong>Generate QR code</strong>. The code and sticker preview will appear here.</p>
+        </section>
+
+        <!-- Scanner -->
+        <section class="card scanner-card">
+            <h2>Scan an order QR code</h2>
+            <p class="muted">Use your camera to read an existing order sticker.</p>
+
+            <div id="reader"></div>
+
+            <div class="button-group">
+                <button id="startScanner" class="btn primary" type="button">Start scanner</button>
+                <button id="stopScanner" class="btn danger" type="button" hidden>Stop scanner</button>
+            </div>
+
+            <div id="scanResult"></div>
+        </section>
+
+    </main>
+
+    <footer>
+        <p>Order Sticker QR System © 2026</p>
+    </footer>
+
+</div>
+
+<!-- ============ PRINT AREA (outside #app so print can show ONLY this) ============ -->
+<div id="printArea" aria-hidden="true">
+    <div class="tag">
+        <div class="tag-head">
+            <div class="tag-head-left">
+                <div class="kicker">&#9733; FABRIC SPECIFICATION TAG</div>
+                <div class="buyer" id="tBuyer"></div>
+                <div class="style-pill" id="tStyle"></div>
+            </div>
+            <div class="tag-head-right" id="tHeadRight">
+                <div class="badge">CUTTING</div>
+                <div class="tdate" id="tDate"></div>
+            </div>
+        </div>
+
+        <div class="tag-body">
+            <div class="tag-main" id="tagMain"></div>
+            <div class="qr-box">
+                <div id="stickerQR"></div>
+                <div class="qr-cap">SCAN FOR SPEC</div>
+                <div class="qr-id" id="tId"></div>
+            </div>
+        </div>
+
+        <div class="tag-notes" id="tNotes"></div>
+
+        <div class="tag-foot">
+<!--            <span>TEXTRACK APPAREL SYSTEMS</span>-->
+            <span>FABRIC &amp; PRODUCTION DETAILS</span>
+        </div>
+    </div>
+</div>
+
+<script src="script.js"></script>
+</body>
+</html>
