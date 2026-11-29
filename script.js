@@ -20,7 +20,7 @@ const FIELDS = [
     { id: "styleNo",         label: "Style No",         required: true, short: "Style No" },
     { id: "poNo",            label: "P/O No",           required: true, short: "P/O No" },
     { id: "supplierName",    label: "Supplier Name",    short: "Supplier" },
-    { id: "receivedDate",    label: "Received Date",    short: "Received" },
+    { id: "receivedDate",    label: "Received Date",    required: true, short: "Received" },
     { id: "quantity",        label: "Quantity",         short: "Quantity" }
 ];
 
@@ -117,7 +117,7 @@ function prepareSticker(order) {
     // Header
     document.getElementById("tBuyer").textContent = order.buyerName;
     document.getElementById("tStyle").textContent = "STYLE: " + order.styleNo;
-    document.getElementById("tDate").textContent = "";
+    document.getElementById("tDate").textContent = "DATE: " + order.receivedDate;
     document.getElementById("tId").textContent = "ID: " + order.poNo;
 
     const main = document.getElementById("tagMain");
