@@ -9,7 +9,7 @@
 const FIELDS = [
     { id: "buyerName",       label: "Buyer Name",       required: true, short: "Buyer" },
     { id: "acName",          label: "A/C Name",         short: "A/C Name" },
-    { id: "workOrderNo",     label: "4H Work Order No", short: "4H W/O No" },
+    { id: "workOrderNo",     label: "4H Work Order No", required: true, short: "4H W/O No" },
     { id: "itemDescription", label: "Item Description", required: true, short: "Item" },
     { id: "gsm",             label: "GSM",              required: true, short: "GSM" },
     { id: "dia",             label: "Dia",              short: "Dia" },
@@ -21,7 +21,9 @@ const FIELDS = [
     { id: "poNo",            label: "P/O No",           required: true, short: "P/O No" },
     { id: "supplierName",    label: "Supplier Name",    short: "Supplier" },
     { id: "receivedDate",    label: "Received Date",    required: true, short: "Received" },
-    { id: "quantity",        label: "Quantity",         short: "Quantity" }
+    { id: "quantity",        label: "Quantity",         short: "Quantity" },
+    { id: "location",        label: "Location",         required: true, short: "Location" },
+    { id: "fileNo",          label: "File No",          required: true, short: "File No" }
 ];
 
 const orderForm = document.getElementById("orderForm");
@@ -118,6 +120,8 @@ function prepareSticker(order) {
     document.getElementById("tBuyer").textContent = order.buyerName;
     document.getElementById("tStyle").textContent = "STYLE: " + order.styleNo;
     document.getElementById("tDate").textContent = "DATE: " + order.receivedDate;
+    const tLoc = document.getElementById("tLoc");
+    tLoc.replaceChildren(mk("div", "tl-label", "LOCATION:"), mk("div", "tl-val", order.location));
     document.getElementById("tId").textContent = "ID: " + order.poNo;
 
     const main = document.getElementById("tagMain");
@@ -127,6 +131,11 @@ function prepareSticker(order) {
     const box = mk("div", "order-box");
     box.append(mk("div", "t-label", "ORDER / P/O NO:"), mk("div", "t-value", order.poNo));
     main.appendChild(box);
+
+    // 4H work order no
+    const wo = mk("div", "t-row");
+    wo.append(mk("span", "lbl", "4H WORK ORDER NO:"), mk("span", "val", order.workOrderNo));
+    main.appendChild(wo);
 
     // Colour (with a colour dot when the text is a valid CSS colour, e.g. "Navy")
     if (order.color) {
@@ -141,6 +150,13 @@ function prepareSticker(order) {
         row.append(mk("span", "lbl", "COLOUR:"), val);
         main.appendChild(row);
     }
+
+    // File no
+    const fileRow = mk("div", "t-pair");
+    const fc = mk("div");
+    fc.append(mk("div", "t-label", "FILE NO:"), mk("div", "big", order.fileNo));
+    fileRow.appendChild(fc);
+    main.appendChild(fileRow);
 
     // GSM
     const pair = mk("div", "t-pair");
