@@ -148,7 +148,10 @@ footer { text-align: center; padding: 22px; color: var(--muted); font-size: 13px
 .style-pill:empty { display: none; }
 .tag-head-right { text-align: right; flex-shrink: 0; }
 .badge { display: inline-block; background: #000; color: #fff; font-weight: 900; font-size: 13px; letter-spacing: .08em; padding: 2.5mm 4mm; }
-.tdate { font: bold 9px "Courier New", Consolas, monospace; margin-top: 2mm; }
+.tdate { font: bold 9px "Courier New", Consolas, monospace; margin-bottom: 2mm; }
+.tloc { margin-top: 2.5mm; max-width: 48mm; }
+.tloc .tl-label { font: bold 8px "Courier New", Consolas, monospace; letter-spacing: .06em; }
+.tloc .tl-val { font-size: 22px; font-weight: 900; line-height: 1.1; overflow-wrap: anywhere; }
 
 .tag-body { display: flex; gap: 5mm; padding: 3mm 0; align-items: flex-start; }
 .tag-main { flex: 1; min-width: 0; }
