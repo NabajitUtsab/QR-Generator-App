@@ -21,7 +21,7 @@ const FIELDS = [
     { id: "poNo",            label: "P/O No",           required: true, short: "P/O No" },
     { id: "supplierName",    label: "Supplier Name",    short: "Supplier" },
     { id: "receivedDate",    label: "Received Date",    required: true, short: "Received" },
-    { id: "quantity",        label: "Quantity",         short: "Quantity" },
+    { id: "quantity",        label: "Received Quantity", short: "Received Qty" },
     { id: "location",        label: "Location",         required: true, short: "Location" },
     { id: "fileNo",          label: "File No",          required: true, short: "File No" }
 ];
@@ -129,7 +129,7 @@ function prepareSticker(order) {
 
     // P/O number box
     const box = mk("div", "order-box");
-    box.append(mk("div", "t-label", "ORDER / P/O NO:"), mk("div", "t-value", order.poNo));
+    box.append(mk("div", "t-label", "P/O NO:"), mk("div", "t-value", order.poNo));
     main.appendChild(box);
 
     // 4H work order no
@@ -236,6 +236,7 @@ printBtn.addEventListener("click", printSticker);
 function parseOrderQR(decodedText) {
     const byLabel = {};
     FIELDS.forEach(f => { byLabel[f.label.toLowerCase()] = f.id; });
+    byLabel["quantity"] = "quantity";   // older QR codes used the label "Quantity"
 
     const order = {};
 
