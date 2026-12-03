@@ -172,7 +172,7 @@ footer { text-align: center; padding: 22px; color: var(--muted); font-size: 13px
 
 /* File No: aligned like the Colour row (label left, value right), value same size as Location */
 .t-row.file-row { padding: 2mm 0; }
-.t-row.file-row .lbl { font-size: 10px; font-weight: bold; white-space: nowrap; }
+.t-row.file-row .lbl { font-family: "Arial Black", Arial, sans-serif; font-size: 13px; font-weight: 900; -webkit-text-stroke: 0.3px #000; white-space: nowrap; }
 .t-row.file-row .val { font-size: 22px; font-weight: 900; line-height: 1.1; text-align: right; overflow-wrap: anywhere; }
 
 .t-block { padding: 1.6mm 0; border-bottom: 0.3mm solid #bbb; }
