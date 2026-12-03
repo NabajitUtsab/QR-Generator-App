@@ -170,6 +170,16 @@ footer { text-align: center; padding: 22px; color: var(--muted); font-size: 13px
 .t-pair .big { font-size: 15px; font-weight: bold; margin-top: 0.5mm; }
 .t-pair .t-label { font-family: Arial, sans-serif; font-size: 9px; letter-spacing: 0; }
 
+/* File No: much larger and heavier than the other rows */
+.t-pair.file-row { padding: 2.5mm 0; }
+.t-pair.file-row .t-label { font-family: Arial, sans-serif; font-size: 14px; font-weight: 900; letter-spacing: .04em; }
+.t-pair.file-row .big {
+    font-family: "Arial Black", Arial, sans-serif;
+    font-size: 40px; font-weight: 900; line-height: 1.1;
+    -webkit-text-stroke: 0.4px #000;     /* extra thickness */
+    margin-top: 1mm; overflow-wrap: anywhere;
+}
+
 .t-block { padding: 1.6mm 0; border-bottom: 0.3mm solid #bbb; }
 .t-block .t-label { font-family: Arial, sans-serif; font-size: 9px; letter-spacing: 0; }
 .t-block .big { font-size: 12px; font-weight: bold; margin-top: 0.5mm; overflow-wrap: anywhere; }
