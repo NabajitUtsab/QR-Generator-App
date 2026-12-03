@@ -151,11 +151,9 @@ function prepareSticker(order) {
         main.appendChild(row);
     }
 
-    // File no
-    const fileRow = mk("div", "t-pair file-row");
-    const fc = mk("div");
-    fc.append(mk("div", "t-label", "FILE NO:"), mk("div", "big", order.fileNo));
-    fileRow.appendChild(fc);
+    // File no (label and value side by side)
+    const fileRow = mk("div", "t-row file-row");
+    fileRow.append(mk("span", "lbl", "FILE NO:"), mk("span", "val", order.fileNo));
     main.appendChild(fileRow);
 
     // GSM
