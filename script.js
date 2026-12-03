@@ -118,7 +118,7 @@ function prepareSticker(order) {
 
     // Header
     document.getElementById("tBuyer").textContent = order.buyerName;
-    document.getElementById("tStyle").textContent = "STYLE: " + order.styleNo;
+    document.getElementById("tStyle").textContent = "FILE NO: " + order.fileNo;   // pill under buyer name
     document.getElementById("tDate").textContent = "DATE: " + order.receivedDate;
     const tLoc = document.getElementById("tLoc");
     tLoc.replaceChildren(mk("div", "tl-label", "LOCATION:"), mk("div", "tl-val", order.location));
@@ -151,21 +151,19 @@ function prepareSticker(order) {
         main.appendChild(row);
     }
 
-    // File no (label and value side by side)
-    const fileRow = mk("div", "t-row file-row");
-    fileRow.append(mk("span", "lbl", "FILE NO:"), mk("span", "val", order.fileNo));
-    main.appendChild(fileRow);
+    // Style no (this slot used to hold File No)
+    const styleRow = mk("div", "t-row");
+    styleRow.append(mk("span", "lbl", "STYLE NO:"), mk("span", "val", order.styleNo));
+    main.appendChild(styleRow);
 
-    // GSM
-    const pair = mk("div", "t-pair");
-    const cell = mk("div");
-    cell.append(mk("div", "t-label", "GSM:"), mk("div", "big", order.gsm));
-    pair.appendChild(cell);
-    main.appendChild(pair);
+    // GSM (same layout as the Style row: label left, value right)
+    const gsmRow = mk("div", "t-row");
+    gsmRow.append(mk("span", "lbl", "GSM:"), mk("span", "val", order.gsm));
+    main.appendChild(gsmRow);
 
     // Item description
     const item = mk("div", "t-block");
-    item.append(mk("div", "t-label", "ITEM DESCRIPTION:"), mk("div", "big", order.itemDescription));
+    item.append(mk("div", "t-label", "ITEM DESC:"), mk("div", "big", order.itemDescription));
     main.appendChild(item);
 
     generateQR(createOrderQRData(order), stickerQR, 400);
