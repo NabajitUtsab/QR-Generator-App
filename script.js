@@ -152,7 +152,7 @@ function prepareSticker(order) {
     }
 
     // File no
-    const fileRow = mk("div", "t-pair");
+    const fileRow = mk("div", "t-pair file-row");
     const fc = mk("div");
     fc.append(mk("div", "t-label", "FILE NO:"), mk("div", "big", order.fileNo));
     fileRow.appendChild(fc);
