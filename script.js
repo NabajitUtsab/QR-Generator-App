@@ -38,10 +38,12 @@ const FIELDS = [
 ];
 
 // Sections chosen on the start page -> text shown in the sticker badge
+// layout   = which sticker layout is printed ("store" or "cutting")
+// optional = fields that are NOT required in that section
 const DEPARTMENTS = {
-    fabric:  { name: "Store (Fabric)", badge: "FABRIC STORE" },
-    trims:   { name: "Store (Trims)",  badge: "TRIMS STORE" },
-    cutting: { name: "Cutting",        badge: "CUTTING" }
+    fabric:  { name: "Store (Fabric)", badge: "FABRIC STORE", layout: "store",   optional: [] },
+    trims:   { name: "Store (Trims)",  badge: "TRIMS STORE",  layout: "store",   optional: ["gsm"] },
+    cutting: { name: "Cutting",        badge: "CUTTING",      layout: "cutting", optional: ["workOrderNo", "gsm"] }
 };
 let currentDept = null;
 
@@ -51,11 +53,24 @@ const startForm = document.getElementById("startForm");
 const deptSelect = document.getElementById("deptSelect");
 const tBadge = document.getElementById("tBadge");
 
+// Is this field required in the chosen section?
+function isRequired(f) {
+    const optional = currentDept ? DEPARTMENTS[currentDept].optional : [];
+    return !!f.required && !optional.includes(f.id);
+}
+
 function applyDepartment(key) {
     currentDept = key;
     const d = DEPARTMENTS[key];
     tBadge.textContent = d.badge;                              // sticker badge
     document.getElementById("deptName").textContent = d.name;  // header chip
+
+    // Update the required rules and the red * on the form for this section
+    FIELDS.forEach(f => {
+        document.getElementById(f.id).required = isRequired(f);
+        const star = document.querySelector(`label[for="${f.id}"] .req`);
+        if (star) star.hidden = !isRequired(f);
+    });
 }
 
 const orderForm = document.getElementById("orderForm");
@@ -159,44 +174,63 @@ function prepareSticker(order) {
     const main = document.getElementById("tagMain");
     main.replaceChildren();
 
-    // P/O number box
-    const box = mk("div", "order-box");
-    box.append(mk("div", "t-label", "P/O NO:"), mk("div", "t-value", order.poNo));
-    main.appendChild(box);
-
-    // 4H work order no
-    const wo = mk("div", "t-row");
-    wo.append(mk("span", "lbl", "4H WORK ORDER NO:"), mk("span", "val", order.workOrderNo));
-    main.appendChild(wo);
-
-    // Colour (with a colour dot when the text is a valid CSS colour, e.g. "Navy")
-    if (order.color) {
-        const row = mk("div", "t-row");
-        const val = mk("span", "val");
-        if (window.CSS && CSS.supports("color", order.color)) {
+    // Helpers
+    const addRow = (label, value) => {            // label left, value right; skipped when empty
+        if (!value) return;
+        const r = mk("div", "t-row");
+        r.append(mk("span", "lbl", label), mk("span", "val", value));
+        main.appendChild(r);
+    };
+    const addColour = (el, color) => {            // colour dot when the text is a valid CSS colour, e.g. "Navy"
+        if (window.CSS && CSS.supports("color", color)) {
             const dot = mk("span", "dot");
-            dot.style.background = order.color;
-            val.appendChild(dot);
+            dot.style.background = color;
+            el.appendChild(dot);
         }
-        val.appendChild(document.createTextNode(order.color.toUpperCase()));
-        row.append(mk("span", "lbl", "COLOUR:"), val);
-        main.appendChild(row);
+        el.appendChild(document.createTextNode(color.toUpperCase()));
+    };
+    const addItem = () => {
+        const item = mk("div", "t-block");
+        item.append(mk("div", "t-label", "ITEM DESC:"), mk("div", "big", order.itemDescription));
+        main.appendChild(item);
+    };
+
+    const layout = currentDept ? DEPARTMENTS[currentDept].layout : "cutting";
+
+    if (layout === "store") {
+        // Fabric store / Trims store: colour in the highlighted box,
+        // then Item desc, P/O no, 4H work order no, GSM, Style no
+        const box = mk("div", "order-box");
+        const colourVal = mk("div", "t-value");
+        addColour(colourVal, order.color);
+        box.append(mk("div", "t-label", "COLOUR:"), colourVal);
+        main.appendChild(box);
+
+        addItem();
+        addRow("P/O NO:", order.poNo);
+        addRow("4H WORK ORDER NO:", order.workOrderNo);
+        addRow("GSM:", order.gsm);                // optional in Trims
+        addRow("STYLE NO:", order.styleNo);
+    } else {
+        // Cutting: P/O no in the box, then 4H work order no, colour, style, GSM, item
+        const box = mk("div", "order-box");
+        box.append(mk("div", "t-label", "P/O NO:"), mk("div", "t-value", order.poNo));
+        main.appendChild(box);
+
+        addRow("4H WORK ORDER NO:", order.workOrderNo);   // optional in Cutting
+
+        if (order.color) {
+            const r = mk("div", "t-row");
+            const val = mk("span", "val");
+            addColour(val, order.color);
+            r.append(mk("span", "lbl", "COLOUR:"), val);
+            main.appendChild(r);
+        }
+
+        addRow("STYLE NO:", order.styleNo);
+        addRow("GSM:", order.gsm);                // optional in Cutting
+        addItem();
     }
-
-    // Style no (this slot used to hold File No)
-    const styleRow = mk("div", "t-row");
-    styleRow.append(mk("span", "lbl", "STYLE NO:"), mk("span", "val", order.styleNo));
-    main.appendChild(styleRow);
-
-    // GSM (same layout as the Style row: label left, value right)
-    const gsmRow = mk("div", "t-row");
-    gsmRow.append(mk("span", "lbl", "GSM:"), mk("span", "val", order.gsm));
-    main.appendChild(gsmRow);
-
-    // Item description
-    const item = mk("div", "t-block");
-    item.append(mk("div", "t-label", "ITEM DESC:"), mk("div", "big", order.itemDescription));
-    main.appendChild(item);
 
     generateQR(createOrderQRData(order), stickerQR, 400);
     stickerReady = true;
@@ -216,7 +250,7 @@ orderForm.addEventListener("submit", function (event) {
 
     currentOrder = getOrderData();
 
-    if (FIELDS.some(f => f.required && !currentOrder[f.id])) {
+    if (FIELDS.some(f => isRequired(f) && !currentOrder[f.id])) {
         alert("Please fill in all required fields (*).");
         return;
     }
@@ -277,7 +311,9 @@ function parseOrderQR(decodedText) {
         if (id) order[id] = line.substring(i + 1).trim();
     });
 
-    if (!FIELDS.every(f => !f.required || order[f.id])) {
+    // A scanned code may come from any section, so only fields required in every section are checked
+    const requiredEverywhere = f => f.required && !Object.values(DEPARTMENTS).some(d => d.optional.includes(f.id));
+    if (!FIELDS.every(f => !requiredEverywhere(f) || order[f.id])) {
         throw new Error("Invalid or incomplete order QR code.");
     }
     return order;
