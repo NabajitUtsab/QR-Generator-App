@@ -2,6 +2,17 @@
 // ORDER STICKER QR CODE GENERATOR
 // ==========================================
 
+// ==========================================
+// GOOGLE SHEET SETTINGS  (see Code.gs + setup steps)
+// ==========================================
+const SHEET_CONFIG = {
+    // One Google Sheet + Apps Script deployment per section.
+    // Paste each Web app URL here; the secret must match SECRET in that sheet's Code.gs.
+    fabric:  { url: "https://script.google.com/macros/s/AKfycbxh3SwWIWQ7XZtgHxm2UAxvue7eplEhd_BKZdjXBMJImU5-Oh3Yh6xnKEFXXX1chLjvpQ/exec",  secret: "youknowwhonabajit" },
+    trims:   { url: "https://script.google.com/macros/s/AKfycbxNVvqcNUaK5Ew1jGh4hk5E7WwOr1-oFYKwRD_VXDJPuvFz9BkX26HV4y-3YdjnN-G6/exec",    secret: "youknowwhonabajit" },
+    cutting: { url: "https://script.google.com/macros/s/AKfycbyexRoqiJ2T0WJfbIneebmgIFYLgxkOuje_b9NnnTMuCMxwJYtPwQnfITEpjAUgeESy/exec",  secret: "youknowwhonabajit" }
+};
+
 // One list drives the form, QR text, scan parser, preview and sticker.
 // id    = input id in index.html
 // label = text stored in the QR code and shown on screen
@@ -25,6 +36,27 @@ const FIELDS = [
     { id: "location",        label: "Location",         required: true, short: "Location" },
     { id: "fileNo",          label: "File No",          required: true, short: "File No" }
 ];
+
+// Sections chosen on the start page -> text shown in the sticker badge
+const DEPARTMENTS = {
+    fabric:  { name: "Store (Fabric)", badge: "FABRIC STORE" },
+    trims:   { name: "Store (Trims)",  badge: "TRIMS STORE" },
+    cutting: { name: "Cutting",        badge: "CUTTING" }
+};
+let currentDept = null;
+
+const startPage = document.getElementById("startPage");
+const appRoot = document.getElementById("app");
+const startForm = document.getElementById("startForm");
+const deptSelect = document.getElementById("deptSelect");
+const tBadge = document.getElementById("tBadge");
+
+function applyDepartment(key) {
+    currentDept = key;
+    const d = DEPARTMENTS[key];
+    tBadge.textContent = d.badge;                              // sticker badge
+    document.getElementById("deptName").textContent = d.name;  // header chip
+}
 
 const orderForm = document.getElementById("orderForm");
 const resultSection = document.getElementById("resultSection");
@@ -194,6 +226,7 @@ orderForm.addEventListener("submit", function (event) {
     generateQR(currentQR, qrCodeContainer, 260);
     displayOrder(currentOrder, orderPreview);
     prepareSticker(currentOrder);
+    saveToSheet(currentOrder);
 
     emptyCard.hidden = true;
     resultSection.hidden = false;
@@ -383,7 +416,82 @@ stopScannerBtn.addEventListener("click", async function () {
     stopScannerBtn.hidden = true;
 });
 
-// 11. Init
+// 10b. Save to Google Sheet (one tab per day, one row per order)
+const saveStatus = document.getElementById("saveStatus");
+
+function setSaveStatus(text, kind, retryOrder) {
+    saveStatus.className = "save-status" + (kind ? " " + kind : "");
+    saveStatus.textContent = text;
+    saveStatus.hidden = !text;
+    if (retryOrder) {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "link-btn";
+        b.textContent = "Retry";
+        b.addEventListener("click", () => saveToSheet(retryOrder));
+        saveStatus.appendChild(b);
+    }
+}
+
+async function saveToSheet(order) {
+    const cfg = SHEET_CONFIG[currentDept];
+    if (!cfg || !cfg.url || cfg.url.startsWith("PASTE_")) {
+        setSaveStatus("This section's Google Sheet is not connected yet (set SHEET_CONFIG in script.js).", "error");
+        return;
+    }
+    setSaveStatus("Generating...", "");
+
+    const payload = {
+        secret: cfg.secret,
+        section: currentDept ? DEPARTMENTS[currentDept].name : "",
+        row: FIELDS.map(f => order[f.id] || "")
+    };
+
+    try {
+        // text/plain avoids the CORS pre-flight request that Apps Script cannot answer
+        const res = await fetch(cfg.url, {
+            method: "POST",
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: JSON.stringify(payload)
+        });
+        const json = await res.json();
+        if (!json.ok) throw new Error(json.error || "Save failed");
+        setSaveStatus("Generated.", "ok");
+    } catch (err) {
+        setSaveStatus("Not saved: " + err.message + ".", "error", order);
+    }
+}
+
+// 10c. Clear form
+document.getElementById("clearBtn").addEventListener("click", function () {
+    orderForm.reset();
+    document.getElementById("receivedDate").valueAsDate = new Date();  // default: today
+    document.getElementById("buyerName").focus();
+});
+
+// 11. Start page
+startForm.addEventListener("submit", function (event) {
+    event.preventDefault();
+    if (!DEPARTMENTS[deptSelect.value]) return;
+
+    applyDepartment(deptSelect.value);
+    startPage.hidden = true;
+    appRoot.hidden = false;
+    window.scrollTo(0, 0);
+});
+
+document.getElementById("changeDept").addEventListener("click", async function () {
+    await resetScanner();
+    setScanStatus("");
+    startScannerBtn.hidden = false;
+    stopScannerBtn.hidden = true;
+
+    appRoot.hidden = true;
+    startPage.hidden = false;
+    deptSelect.value = currentDept || "";
+});
+
+// 12. Init
 window.addEventListener("DOMContentLoaded", function () {
     resultSection.hidden = true;
     stopScannerBtn.hidden = true;
