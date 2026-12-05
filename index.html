@@ -15,8 +15,35 @@
 
 <body>
 
+<!-- ============ START PAGE ============ -->
+<div id="startPage" class="start-page">
+    <section class="start-card">
+        <div class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/>
+                <rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v0M17 20h4M20 17v3"/>
+            </svg>
+        </div>
+        <h1>Order Sticker Management</h1>
+        <p class="muted">Choose your section to continue.</p>
+
+        <form id="startForm">
+            <div class="form-group">
+                <label for="deptSelect">Section <span class="req">*</span></label>
+                <select id="deptSelect" required>
+                    <option value="" selected disabled>Select section...</option>
+                    <option value="fabric">Store (Fabric)</option>
+                    <option value="trims">Store (Trims)</option>
+                    <option value="cutting">Cutting</option>
+                </select>
+            </div>
+            <button type="submit" class="btn primary">Continue</button>
+        </form>
+    </section>
+</div>
+
 <!-- ============ SCREEN UI ============ -->
-<div id="app">
+<div id="app" hidden>
 
     <header class="topbar">
         <div class="topbar-inner">
@@ -29,6 +56,10 @@
             <div>
                 <h1>Order Sticker Management</h1>
                 <p>QR code generator and sticker printing</p>
+            </div>
+            <div class="dept-chip">
+                <span>Section: <strong id="deptName"></strong></span>
+                <button type="button" id="changeDept" class="link-btn">Change</button>
             </div>
         </div>
     </header>
@@ -110,13 +141,17 @@
                     <input type="text" id="fileNo" placeholder="Enter file number" required>
                 </div>
 
-                <button type="submit" class="btn primary full">Generate QR code</button>
+                <div class="form-actions full">
+                    <button type="submit" class="btn primary">Generate QR code</button>
+                    <button type="button" id="clearBtn" class="btn ghost">Clear form</button>
+                </div>
             </form>
         </section>
 
         <!-- QR result -->
         <section class="card result-card" id="resultSection" hidden>
             <h2>Generated QR code</h2>
+            <p id="saveStatus" class="save-status" hidden></p>
 
             <div class="qr-frame"><div id="qrCode"></div></div>
             <p class="scan-info">Scan this code to read the order details.</p>
@@ -180,7 +215,7 @@
             </div>
             <div class="tag-head-right" id="tHeadRight">
                 <div class="tdate" id="tDate"></div>
-                <div class="badge">STORE</div>
+                <div class="badge" id="tBadge">FABRIC STORE</div>
                 <div class="tloc" id="tLoc"></div>
             </div>
         </div>
