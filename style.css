@@ -12,6 +12,7 @@
 }
 
 * { margin: 0; padding: 0; box-sizing: border-box; }
+[hidden] { display: none !important; }
 
 body {
     font-family: "IBM Plex Sans", "Segoe UI", Arial, sans-serif;
@@ -33,6 +34,30 @@ body {
 }
 .topbar h1 { font-size: 22px; font-weight: 600; letter-spacing: -0.01em; }
 .topbar p { color: #b8c4da; font-size: 14px; }
+
+/* Section chip in header */
+.dept-chip {
+    margin-left: auto; display: flex; align-items: center; gap: 10px;
+    background: #ffffff1a; padding: 8px 14px; border-radius: 999px; font-size: 14px; white-space: nowrap;
+}
+.link-btn {
+    background: none; border: 0; color: #fff; font: inherit; font-size: 13px;
+    text-decoration: underline; cursor: pointer; padding: 0;
+}
+.link-btn:hover { opacity: .8; }
+
+/* Start page */
+.start-page { min-height: 100vh; display: grid; place-items: center; padding: 20px; }
+.start-card {
+    width: 100%; max-width: 420px; background: var(--card);
+    border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 32px 28px; text-align: center;
+}
+.start-card .brand-mark { background: var(--ink); color: #fff; margin: 0 auto 16px; }
+.start-card h1 { font-size: 22px; font-weight: 600; margin-bottom: 6px; }
+.start-card .muted { margin-bottom: 22px; }
+.start-card .form-group { text-align: left; margin-bottom: 16px; }
+.start-card .btn { width: 100%; }
 
 /* Layout */
 .container {
@@ -57,14 +82,17 @@ body {
     display: block; font-size: 13px; font-weight: 600;
     color: var(--ink-soft); margin-bottom: 6px;
 }
-.form-group input {
+.form-group input,
+.form-group select {
     width: 100%; padding: 11px 12px; font: inherit; font-size: 15px;
     color: var(--ink); background: #fff;
     border: 1px solid #c3ccda; border-radius: 7px; outline: none;
     transition: border-color .15s, box-shadow .15s;
 }
+.form-group select { appearance: auto; cursor: pointer; }
 .form-group input::placeholder { color: #9aa6ba; }
-.form-group input:focus {
+.form-group input:focus,
+.form-group select:focus {
     border-color: var(--blue); box-shadow: 0 0 0 3px rgba(36,84,230,.15);
 }
 
@@ -187,6 +215,17 @@ footer { text-align: center; padding: 22px; color: var(--muted); font-size: 13px
 .tag-notes strong { font-weight: 900; }
 .tag-foot { display: flex; justify-content: space-between; gap: 3mm; border-top: 0.8mm solid #000; padding-top: 1.5mm; font: bold 7px "Courier New", Consolas, monospace; }
 
+/* Form buttons */
+.form-actions { display: flex; gap: 10px; }
+.form-actions .btn { flex: 1; }
+.btn.ghost { background: #fff; color: var(--ink-soft); border: 1px solid #c3ccda; }
+
+/* Save status */
+.save-status { font-size: 13px; font-weight: 500; margin: -8px 0 14px; color: var(--muted); }
+.save-status.ok { color: var(--green); }
+.save-status.error { color: var(--red); }
+.save-status .link-btn { color: var(--blue); margin-left: 8px; }
+
 /* Mobile */
 @media (max-width: 760px) {
     .container { grid-template-columns: 1fr; width: 94%; }
@@ -194,6 +233,8 @@ footer { text-align: center; padding: 22px; color: var(--muted); font-size: 13px
     .topbar h1 { font-size: 18px; }
     .button-group .btn { flex: 1; }
     .card { padding: 20px; }
+    .dept-chip { margin-left: 0; }
+    .topbar-inner { flex-wrap: wrap; }
 }
 
 /* ===== PRINT / SAVE AS PDF: tag only (one page) ===== */
@@ -207,7 +248,7 @@ footer { text-align: center; padding: 22px; color: var(--muted); font-size: 13px
     }
 
     /* Remove the whole website from the print layout */
-    #app { display: none !important; }
+    #app, #startPage { display: none !important; }
 
     #printArea { display: block !important; }
 
