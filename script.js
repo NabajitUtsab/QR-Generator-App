@@ -38,12 +38,13 @@ const FIELDS = [
 ];
 
 // Sections chosen on the start page -> text shown in the sticker badge
+// tag      = title printed at the top-left of the sticker
 // layout   = which sticker layout is printed ("store" or "cutting")
 // optional = fields that are NOT required in that section
 const DEPARTMENTS = {
-    fabric:  { name: "Store (Fabric)", badge: "FABRIC STORE", layout: "store",   optional: [] },
-    trims:   { name: "Store (Trims)",  badge: "TRIMS STORE",  layout: "store",   optional: ["gsm"] },
-    cutting: { name: "Cutting",        badge: "CUTTING",      layout: "cutting", optional: ["workOrderNo", "gsm"] }
+    fabric:  { name: "Store (Fabric)", badge: "FABRIC STORE", tag: "FABRIC SPECIFICATION TAG", layout: "store",   optional: [] },
+    trims:   { name: "Store (Trims)",  badge: "TRIMS STORE",  tag: "TRIMS SPECIFICATION TAG",  layout: "store",   optional: ["gsm"] },
+    cutting: { name: "Cutting",        badge: "CUTTING",      tag: "CUTTING SPECIFICATION TAG", layout: "cutting", optional: ["workOrderNo", "gsm"] }
 };
 let currentDept = null;
 
@@ -52,6 +53,7 @@ const appRoot = document.getElementById("app");
 const startForm = document.getElementById("startForm");
 const deptSelect = document.getElementById("deptSelect");
 const tBadge = document.getElementById("tBadge");
+const tKicker = document.querySelector("#printArea .kicker");   // title at the top-left of the sticker
 
 // Is this field required in the chosen section?
 function isRequired(f) {
@@ -63,6 +65,7 @@ function applyDepartment(key) {
     currentDept = key;
     const d = DEPARTMENTS[key];
     tBadge.textContent = d.badge;                              // sticker badge
+    tKicker.textContent = "\u2605 " + d.tag;                   // sticker title (star + text)
     document.getElementById("deptName").textContent = d.name;  // header chip
 
     // Update the required rules and the red * on the form for this section
