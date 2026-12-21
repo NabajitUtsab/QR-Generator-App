@@ -212,6 +212,9 @@ function prepareSticker(order) {
         addItem();
         addRow("P/O NO:", order.poNo);
         addRow("4H WORK ORDER NO:", order.workOrderNo);
+        if (currentDept === "fabric") {
+            addRow("BATCH/LOT NO:", order.batchNo);   // Fabric store only; optional, hidden when empty
+        }
         addRow("GSM:", order.gsm);                // optional in Trims
         addRow("STYLE NO:", order.styleNo);
     } else {
