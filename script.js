@@ -8,9 +8,9 @@
 const SHEET_CONFIG = {
     // One Google Sheet + Apps Script deployment per section.
     // Paste each Web app URL here; the secret must match SECRET in that sheet's Code.gs.
-    fabric:  { url: "https://script.google.com/macros/s/AKfycbxh3SwWIWQ7XZtgHxm2UAxvue7eplEhd_BKZdjXBMJImU5-Oh3Yh6xnKEFXXX1chLjvpQ/exec",  secret: "youknowwhonabajit" },
-    trims:   { url: "https://script.google.com/macros/s/AKfycbxNVvqcNUaK5Ew1jGh4hk5E7WwOr1-oFYKwRD_VXDJPuvFz9BkX26HV4y-3YdjnN-G6/exec",    secret: "youknowwhonabajit" },
-    cutting: { url: "https://script.google.com/macros/s/AKfycbyexRoqiJ2T0WJfbIneebmgIFYLgxkOuje_b9NnnTMuCMxwJYtPwQnfITEpjAUgeESy/exec",  secret: "youknowwhonabajit" }
+    fabric:  { url: "https://script.google.com/macros/s/AKfycbz4bnpUjG4sVBRDmDyhkQSLGX0FoM11zV0r3z5otMGXLrGdt4hRou6wF1yD9kbMvli-VQ/exec",  secret: "youknowwhonabajit" },
+    trims:   { url: "https://script.google.com/macros/s/AKfycbwE9sXDQY7I4aZ05igmtVMRcFTo0KIgV6aMaoHBRRlrnZdin_6d5t4TEJET6V3ts9K_/exec",    secret: "youknowwhonabajit" },
+    cutting: { url: "https://script.google.com/macros/s/AKfycbz0-qk-k20SlTyWvsk3XD9jbe33bDUQxKu_wvsI_JMu9QTqFY1mm0KhzyzXwQTR2kKm/exec",  secret: "youknowwhonabajit" }
 };
 
 // One list drives the form, QR text, scan parser, preview and sticker.
@@ -34,17 +34,41 @@ const FIELDS = [
     { id: "receivedDate",    label: "Received Date",    required: true, short: "Received" },
     { id: "quantity",        label: "Received Quantity", short: "Received Qty" },
     { id: "location",        label: "Location",         required: true, short: "Location" },
-    { id: "fileNo",          label: "File No",          required: true, short: "File No" }
+    { id: "fileNo",          label: "File No",          required: true, short: "File No" },
+    { id: "inspectionDate",  label: "Inspection Date",  required: true, short: "Inspection" },
+    { id: "etaDate",         label: "ETA Date",         required: true, short: "ETA" }
 ];
+
+// Date inputs are stored/printed as dd-mm-yyyy
+const DATE_FIELDS = ["receivedDate", "inspectionDate", "etaDate"];
+
+// Today's date (local time) as yyyy-mm-dd, the format a date input needs
+function todayInputValue() {
+    const d = new Date();
+    const p = n => String(n).padStart(2, "0");
+    return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+
+// Put today's date in the date fields (hidden fields are skipped).
+// onlyEmpty = true keeps dates the user already chose.
+function setDefaultDates(onlyEmpty) {
+    DATE_FIELDS.forEach(id => {
+        const f = FIELDS.find(x => x.id === id);
+        const input = document.getElementById(id);
+        if (isHidden(f) || (onlyEmpty && input.value)) return;
+        input.value = todayInputValue();
+    });
+}
 
 // Sections chosen on the start page -> text shown in the sticker badge
 // tag      = title printed at the top-left of the sticker
 // layout   = which sticker layout is printed ("store" or "cutting")
 // optional = fields that are NOT required in that section
+// hide     = fields not used at all in that section (hidden on the form)
 const DEPARTMENTS = {
-    fabric:  { name: "Store (Fabric)", badge: "FABRIC STORE", tag: "FABRIC SPECIFICATION TAG", layout: "store",   optional: [] },
-    trims:   { name: "Store (Trims)",  badge: "TRIMS STORE",  tag: "TRIMS SPECIFICATION TAG",  layout: "store",   optional: ["gsm"] },
-    cutting: { name: "Cutting",        badge: "CUTTING",      tag: "CUTTING SPECIFICATION TAG", layout: "cutting", optional: ["workOrderNo", "gsm"] }
+    fabric:  { name: "Store (Fabric)", badge: "FABRIC STORE", tag: "FABRIC SPECIFICATION TAG", layout: "store",   optional: [],                      hide: [] },
+    trims:   { name: "Store (Trims)",  badge: "TRIMS STORE",  tag: "TRIMS SPECIFICATION TAG",  layout: "store",   optional: ["gsm"],                 hide: [] },
+    cutting: { name: "Cutting",        badge: "CUTTING",      tag: "CUTTING SPECIFICATION TAG", layout: "cutting", optional: ["workOrderNo", "gsm"],   hide: ["inspectionDate", "etaDate"] }
 };
 let currentDept = null;
 
@@ -56,9 +80,13 @@ const tBadge = document.getElementById("tBadge");
 const tKicker = document.querySelector("#printArea .kicker");   // title at the top-left of the sticker
 
 // Is this field required in the chosen section?
+function isHidden(f) {
+    return !!currentDept && DEPARTMENTS[currentDept].hide.includes(f.id);
+}
+
 function isRequired(f) {
     const optional = currentDept ? DEPARTMENTS[currentDept].optional : [];
-    return !!f.required && !optional.includes(f.id);
+    return !!f.required && !optional.includes(f.id) && !isHidden(f);
 }
 
 function applyDepartment(key) {
@@ -70,10 +98,16 @@ function applyDepartment(key) {
 
     // Update the required rules and the red * on the form for this section
     FIELDS.forEach(f => {
-        document.getElementById(f.id).required = isRequired(f);
+        const input = document.getElementById(f.id);
+        input.required = isRequired(f);
         const star = document.querySelector(`label[for="${f.id}"] .req`);
         if (star) star.hidden = !isRequired(f);
+
+        // fields that this section does not use are hidden and emptied
+        input.closest(".form-group").hidden = isHidden(f);
+        if (isHidden(f)) input.value = "";
     });
+    setDefaultDates(true);   // Inspection / ETA date start as today
 }
 
 const orderForm = document.getElementById("orderForm");
@@ -107,7 +141,7 @@ function getOrderData() {
     const order = {};
     FIELDS.forEach(f => {
         let v = document.getElementById(f.id).value.trim();
-        if (f.id === "receivedDate") v = formatDate(v);
+        if (DATE_FIELDS.includes(f.id)) v = formatDate(v);
         order[f.id] = v;
     });
     return order;
@@ -192,6 +226,16 @@ function prepareSticker(order) {
         }
         el.appendChild(document.createTextNode(color.toUpperCase()));
     };
+    const addDatePair = (o) => {                  // two small columns: label above value
+        if (!o.inspectionDate && !o.etaDate) return;
+        const pair = mk("div", "t-pair t-dates");
+        [["INSPECTION DATE:", o.inspectionDate], ["ETA DATE:", o.etaDate]].forEach(([label, value]) => {
+            const cell = mk("div");
+            cell.append(mk("div", "t-label", label), mk("div", "big", value || "-"));
+            pair.appendChild(cell);
+        });
+        main.appendChild(pair);
+    };
     const addItem = () => {
         const item = mk("div", "t-block");
         item.append(mk("div", "t-label", "ITEM DESC:"), mk("div", "big", order.itemDescription));
@@ -217,6 +261,7 @@ function prepareSticker(order) {
         }
         addRow("GSM:", order.gsm);                // optional in Trims
         addRow("STYLE NO:", order.styleNo);
+        addDatePair(order);          // Inspection date and ETA date side by side
     } else {
         // Cutting: P/O no in the box, then 4H work order no, colour, style, GSM, item
         const box = mk("div", "order-box");
@@ -318,7 +363,7 @@ function parseOrderQR(decodedText) {
     });
 
     // A scanned code may come from any section, so only fields required in every section are checked
-    const requiredEverywhere = f => f.required && !Object.values(DEPARTMENTS).some(d => d.optional.includes(f.id));
+    const requiredEverywhere = f => f.required && !Object.values(DEPARTMENTS).some(d => d.optional.includes(f.id) || d.hide.includes(f.id));
     if (!FIELDS.every(f => !requiredEverywhere(f) || order[f.id])) {
         throw new Error("Invalid or incomplete order QR code.");
     }
@@ -507,7 +552,7 @@ async function saveToSheet(order) {
 // 10c. Clear form
 document.getElementById("clearBtn").addEventListener("click", function () {
     orderForm.reset();
-    document.getElementById("receivedDate").valueAsDate = new Date();  // default: today
+    setDefaultDates(false);  // dates back to today
     document.getElementById("buyerName").focus();
 });
 
@@ -537,5 +582,5 @@ document.getElementById("changeDept").addEventListener("click", async function (
 window.addEventListener("DOMContentLoaded", function () {
     resultSection.hidden = true;
     stopScannerBtn.hidden = true;
-    document.getElementById("receivedDate").valueAsDate = new Date();  // default: today
+    setDefaultDates(true);   // dates default to today
 });
