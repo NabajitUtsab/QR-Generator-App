@@ -42,11 +42,81 @@ const FIELDS = [
 // Date inputs are stored/printed as dd-mm-yyyy
 const DATE_FIELDS = ["receivedDate", "inspectionDate", "etaDate"];
 
-// Today's date (local time) as yyyy-mm-dd, the format a date input needs
-function todayInputValue() {
+// ---- Date fields: typed and shown as dd-mm-yyyy ----
+// (<input type="date"> shows mm/dd/yyyy on many computers and cannot be changed,
+//  so these fields become text boxes with a small calendar button.)
+
+// Today's date (local time) as dd-mm-yyyy
+function todayDMY() {
     const d = new Date();
     const p = n => String(n).padStart(2, "0");
-    return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+    return `${p(d.getDate())}-${p(d.getMonth() + 1)}-${d.getFullYear()}`;
+}
+
+// "dd-mm-yyyy" -> "yyyy-mm-dd" if it is a real date, otherwise null
+function parseDMY(text) {
+    const m = /^(\d{2})-(\d{2})-(\d{4})$/.exec(text.trim());
+    if (!m) return null;
+    const day = +m[1], month = +m[2], year = +m[3];
+    const d = new Date(year, month - 1, day);
+    if (d.getFullYear() !== year || d.getMonth() !== month - 1 || d.getDate() !== day) return null;
+    return `${m[3]}-${m[2]}-${m[1]}`;
+}
+
+// Shows the browser's "please enter a valid date" message when the text is not a real date
+function validateDateInput(input) {
+    const bad = input.value.trim() !== "" && !parseDMY(input.value);
+    input.setCustomValidity(bad ? "Enter a valid date as dd-mm-yyyy (for example 05-12-2026)." : "");
+}
+
+function setupDateFields() {
+    const calendarIcon = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>';
+
+    DATE_FIELDS.forEach(id => {
+        const input = document.getElementById(id);
+        input.type = "text";
+        input.placeholder = "dd-mm-yyyy";
+        input.inputMode = "numeric";
+        input.maxLength = 10;
+        input.classList.add("date-text");
+
+        // wrapper + hidden native date picker + calendar button
+        const wrap = document.createElement("div");
+        wrap.className = "date-wrap";
+        input.parentNode.insertBefore(wrap, input);
+        wrap.appendChild(input);
+
+        const picker = document.createElement("input");
+        picker.type = "date";
+        picker.className = "date-picker";
+        picker.tabIndex = -1;
+        picker.setAttribute("aria-hidden", "true");
+
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "date-btn";
+        btn.setAttribute("aria-label", "Pick a date");
+        btn.innerHTML = calendarIcon;
+
+        wrap.append(picker, btn);
+
+        // typing: digits only, dashes are added automatically
+        input.addEventListener("input", function () {
+            const d = input.value.replace(/\D/g, "").slice(0, 8);
+            input.value = d.slice(0, 2) + (d.length > 2 ? "-" + d.slice(2, 4) : "") + (d.length > 4 ? "-" + d.slice(4) : "");
+            validateDateInput(input);
+        });
+
+        // calendar button -> native picker -> back to dd-mm-yyyy
+        btn.addEventListener("click", function () {
+            picker.value = parseDMY(input.value) || "";
+            if (picker.showPicker) picker.showPicker(); else picker.click();
+        });
+        picker.addEventListener("change", function () {
+            input.value = formatDate(picker.value);
+            validateDateInput(input);
+        });
+    });
 }
 
 // Put today's date in the date fields (hidden fields are skipped).
@@ -56,7 +126,8 @@ function setDefaultDates(onlyEmpty) {
         const f = FIELDS.find(x => x.id === id);
         const input = document.getElementById(id);
         if (isHidden(f) || (onlyEmpty && input.value)) return;
-        input.value = todayInputValue();
+        input.value = todayDMY();
+        validateDateInput(input);
     });
 }
 
@@ -582,5 +653,6 @@ document.getElementById("changeDept").addEventListener("click", async function (
 window.addEventListener("DOMContentLoaded", function () {
     resultSection.hidden = true;
     stopScannerBtn.hidden = true;
+    setupDateFields();       // dd-mm-yyyy text boxes with a calendar button
     setDefaultDates(true);   // dates default to today
 });
