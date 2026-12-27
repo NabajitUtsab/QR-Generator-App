@@ -199,6 +199,11 @@ footer { text-align: center; padding: 22px; color: var(--muted); font-size: 13px
 .t-pair .big { font-size: 13px; font-weight: normal; margin-top: 0.5mm; }
 .t-pair .t-label { font-family: Arial, sans-serif; font-size: 13px; font-weight: normal; letter-spacing: 0; }
 
+/* Inspection date + ETA date side by side (label above value) */
+.t-dates { gap: 2mm; }
+.t-dates .t-label { font-size: 11px; font-weight: bold; white-space: nowrap; }
+.t-dates .big { font-weight: bold; white-space: nowrap; }
+
 .t-block { padding: 1.6mm 0; border-bottom: 0.3mm solid #bbb; }
 .t-block .t-label { font-family: Arial, sans-serif; font-size: 13px; font-weight: normal; letter-spacing: 0; }
 .t-block .big { font-size: 13px; font-weight: normal; margin-top: 0.5mm; overflow-wrap: anywhere; }
