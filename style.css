@@ -220,6 +220,20 @@ footer { text-align: center; padding: 22px; color: var(--muted); font-size: 13px
 .tag-notes strong { font-weight: 900; }
 .tag-foot { display: flex; justify-content: space-between; gap: 3mm; border-top: 0.8mm solid #000; padding-top: 1.5mm; font: bold 7px "Courier New", Consolas, monospace; }
 
+/* Date fields: dd-mm-yyyy text box with a calendar button */
+.date-wrap { position: relative; }
+.date-wrap .date-text { padding-right: 44px; }
+.date-wrap .date-btn {
+    position: absolute; right: 5px; top: 50%; transform: translateY(-50%);
+    width: 34px; height: 34px; display: grid; place-items: center;
+    border: 0; border-radius: 6px; background: none; color: var(--ink-soft); cursor: pointer;
+}
+.date-wrap .date-btn:hover { background: var(--paper); }
+.date-wrap .date-picker {
+    position: absolute; right: 0; bottom: 0; width: 1px; height: 1px;
+    padding: 0; border: 0; opacity: 0; pointer-events: none;
+}
+
 /* Form buttons */
 .form-actions { display: flex; gap: 10px; }
 .form-actions .btn { flex: 1; }
