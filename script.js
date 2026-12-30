@@ -8,9 +8,9 @@
 const SHEET_CONFIG = {
     // One Google Sheet + Apps Script deployment per section.
     // Paste each Web app URL here; the secret must match SECRET in that sheet's Code.gs.
-    fabric:  { url: "https://script.google.com/macros/s/AKfycbz4bnpUjG4sVBRDmDyhkQSLGX0FoM11zV0r3z5otMGXLrGdt4hRou6wF1yD9kbMvli-VQ/exec",  secret: "youknowwhonabajit" },
-    trims:   { url: "https://script.google.com/macros/s/AKfycbwE9sXDQY7I4aZ05igmtVMRcFTo0KIgV6aMaoHBRRlrnZdin_6d5t4TEJET6V3ts9K_/exec",    secret: "youknowwhonabajit" },
-    cutting: { url: "https://script.google.com/macros/s/AKfycbz0-qk-k20SlTyWvsk3XD9jbe33bDUQxKu_wvsI_JMu9QTqFY1mm0KhzyzXwQTR2kKm/exec",  secret: "youknowwhonabajit" }
+    fabric:  { url: "https://script.google.com/macros/s/AKfycbzpngzma4GzL1siBSxyMqp1PRb8q0oaLJjgXvhgSd5JRB0ADGSoqiqAe-7egQOlmN4jeA/exec",  secret: "youknowwhonabajit" },
+    trims:   { url: "https://script.google.com/macros/s/AKfycbw41KjjPNzvelKo4v0u4GtfYiyaDMxzd1Rk7mvmUDsS_MMj4VmEz_1Tm6lB8PTrb7PM/exec",    secret: "youknowwhonabajit" },
+    cutting: { url: "https://script.google.com/macros/s/AKfycbyE4xj3cCDcMKsxluGC6k2zYqSM8ukB_M9CFo9V_aRW-upKGH0wtymINNYcMAz4vGa6/exec",  secret: "youknowwhonabajit" }
 };
 
 // One list drives the form, QR text, scan parser, preview and sticker.
@@ -41,6 +41,21 @@ const FIELDS = [
 
 // Date inputs are stored/printed as dd-mm-yyyy
 const DATE_FIELDS = ["receivedDate", "inspectionDate", "etaDate"];
+
+// Companies shown on the first page (from factory_data.xlsx: Factory_Name, Factory_Code)
+const COMPANIES = [
+    { name: "Badgetex Apparels Ltd.", code: "BAL" },
+    { name: "Belamy Textiles Ltd.", code: "BTL" },
+    { name: "Charm Fashion", code: "CF" },
+    { name: "Divine Design Ltd.", code: "DDL" },
+    { name: "Divine Intimates Ltd.", code: "DIL" },
+    { name: "Felix Fashions Ltd.", code: "FFL" },
+    { name: "Four H Apparels Ltd.", code: "FHAL" },
+    { name: "Four H Fashions Ltd.", code: "FHFL" },
+    { name: "Four H Lingerie Ltd.", code: "FHLL" },
+    { name: "Nafisa Apparels Ltd.", code: "NAL" }
+];
+let currentCompany = null;
 
 // ---- Date fields: typed and shown as dd-mm-yyyy ----
 // (<input type="date"> shows mm/dd/yyyy on many computers and cannot be changed,
@@ -143,6 +158,10 @@ const DEPARTMENTS = {
 };
 let currentDept = null;
 
+const companyPage = document.getElementById("companyPage");
+const companyForm = document.getElementById("companyForm");
+const companySelect = document.getElementById("companySelect");
+const companyBadge = document.getElementById("companyBadge");
 const startPage = document.getElementById("startPage");
 const appRoot = document.getElementById("app");
 const startForm = document.getElementById("startForm");
@@ -179,11 +198,17 @@ function applyDepartment(key) {
         if (isHidden(f)) input.value = "";
     });
     setDefaultDates(true);   // Inspection / ETA date start as today
+
+    appRoot.dataset.section = key;   // section colour
+    document.getElementById("materialLegend").textContent = key === "trims" ? "Material details" : "Fabric details";
+    currentOrder = null;
+    resultSection.hidden = true;
+    showTab(false);
+    refresh();
 }
 
 const orderForm = document.getElementById("orderForm");
 const resultSection = document.getElementById("resultSection");
-const emptyCard = document.getElementById("emptyCard");
 const qrCodeContainer = document.getElementById("qrCode");
 const orderPreview = document.getElementById("orderPreview");
 
@@ -358,9 +383,10 @@ function prepareSticker(order) {
     stickerReady = true;
 }
 
-function printSticker() {
+function printSticker(order) {
+    if (order) prepareSticker(order);   // print exactly this order
     if (!stickerReady) {
-        alert("Please generate or scan a QR code first.");
+        toast("Generate or scan a QR code first.");
         return;
     }
     window.print();
@@ -372,8 +398,16 @@ orderForm.addEventListener("submit", function (event) {
 
     currentOrder = getOrderData();
 
-    if (FIELDS.some(f => isRequired(f) && !currentOrder[f.id])) {
-        alert("Please fill in all required fields (*).");
+    const bad = FIELDS.map(f => document.getElementById(f.id))
+        .filter(i => !i.closest(".form-group").hidden && !i.checkValidity());
+    if (bad.length) {
+        bad.forEach(i => i.classList.add("invalid"));
+        bad[0].focus();
+        const dateProblem = bad.find(i => i.validity.customError);
+        toast(dateProblem ? dateProblem.validationMessage : "Please fill in the highlighted required fields.");
+        currentOrder = null;
+        resultSection.hidden = true;
+        refresh();
         return;
     }
 
@@ -384,8 +418,8 @@ orderForm.addEventListener("submit", function (event) {
     prepareSticker(currentOrder);
     saveToSheet(currentOrder);
 
-    emptyCard.hidden = true;
     resultSection.hidden = false;
+    refresh();
 
     if (window.innerWidth <= 760) {
         resultSection.scrollIntoView({ behavior: "smooth" });
@@ -395,7 +429,7 @@ orderForm.addEventListener("submit", function (event) {
 // 7. Download PNG
 downloadBtn.addEventListener("click", function () {
     if (!currentQR || !currentOrder) {
-        alert("Please generate a QR code first.");
+        toast("Generate a QR code first.");
         return;
     }
 
@@ -405,7 +439,7 @@ downloadBtn.addEventListener("click", function () {
 
     if (canvas) imageURL = canvas.toDataURL("image/png");
     else if (image && image.src) imageURL = image.src;
-    else { alert("QR code not found."); return; }
+    else { toast("QR code not found. Generate it again."); return; }
 
     const safeName = currentOrder.poNo.replace(/[^\w\-]+/g, "_");
 
@@ -415,7 +449,7 @@ downloadBtn.addEventListener("click", function () {
     link.click();
 });
 
-printBtn.addEventListener("click", printSticker);
+printBtn.addEventListener("click", () => printSticker(currentOrder));
 
 // 8. Parse scanned text
 function parseOrderQR(decodedText) {
@@ -458,7 +492,7 @@ async function onScanSuccess(decodedText) {
         scanPrint.type = "button";
         scanPrint.className = "btn primary";
         scanPrint.textContent = "Print sticker";
-        scanPrint.addEventListener("click", printSticker);
+        scanPrint.addEventListener("click", () => printSticker(order));
         group.appendChild(scanPrint);
 
         scanResult.append(preview, group);
@@ -597,11 +631,12 @@ async function saveToSheet(order) {
         setSaveStatus("This section's Google Sheet is not connected yet (set SHEET_CONFIG in script.js).", "error");
         return;
     }
-    setSaveStatus("Generating...", "");
+    setSaveStatus("Generating...", "busy");
 
     const payload = {
         secret: cfg.secret,
         section: currentDept ? DEPARTMENTS[currentDept].name : "",
+        company: currentCompany ? currentCompany.name : "",
         row: FIELDS.map(f => order[f.id] || "")
     };
 
@@ -614,7 +649,7 @@ async function saveToSheet(order) {
         });
         const json = await res.json();
         if (!json.ok) throw new Error(json.error || "Save failed");
-        setSaveStatus("Generated.", "ok");
+        setSaveStatus("Order saved.", "ok");
     } catch (err) {
         setSaveStatus("Not saved: " + err.message + ".", "error", order);
     }
@@ -624,13 +659,105 @@ async function saveToSheet(order) {
 document.getElementById("clearBtn").addEventListener("click", function () {
     orderForm.reset();
     setDefaultDates(false);  // dates back to today
+    currentOrder = null;
+    resultSection.hidden = true;
+    orderForm.querySelectorAll(".invalid").forEach(i => i.classList.remove("invalid"));
+    refresh();
     document.getElementById("buyerName").focus();
 });
 
-// 11. Start page
+// 10d. Messages, counter and tabs
+function toast(message) {
+    const t = mk("div", "toast", message);
+    document.getElementById("toasts").replaceChildren(t);
+    setTimeout(() => t.remove(), 5000);
+}
+
+// Required-field counter
+function refresh() {
+    const required = FIELDS.filter(isRequired).map(f => document.getElementById(f.id));
+    const filled = required.filter(i => i.value.trim() && i.checkValidity()).length;
+    const counter = document.getElementById("counter");
+    counter.textContent = `${filled} of ${required.length} required fields filled`;
+    counter.classList.toggle("done", filled === required.length);
+}
+
+["input", "change"].forEach(type => orderForm.addEventListener(type, event => {
+    event.target.classList.remove("invalid");
+    refresh();
+}));
+
+async function stopScanning() {
+    await resetScanner();
+    setScanStatus("");
+    startScannerBtn.hidden = false;
+    stopScannerBtn.hidden = true;
+}
+
+function showTab(scan) {
+    document.getElementById("formSection").hidden = scan;
+    document.getElementById("side").hidden = scan;
+    document.getElementById("scanSection").hidden = !scan;
+    document.getElementById("tabCreate").setAttribute("aria-selected", !scan);
+    document.getElementById("tabScan").setAttribute("aria-selected", scan);
+    if (!scan) stopScanning();
+}
+document.getElementById("tabCreate").addEventListener("click", () => showTab(false));
+document.getElementById("tabScan").addEventListener("click", () => showTab(true));
+
+// 11. Start pages: company -> section -> app
+// Fill the company dropdown (keeps the current company selected)
+function renderCompanyList() {
+    companySelect.replaceChildren();
+    const placeholder = new Option("Select company...", "", true, !currentCompany);
+    placeholder.disabled = true;
+    companySelect.add(placeholder);
+    COMPANIES.forEach(c => {
+        const selected = !!currentCompany && currentCompany.code === c.code;
+        companySelect.add(new Option(c.name + "  (" + c.code + ")", c.code, false, selected));
+    });
+    showCompanyBadge();
+}
+
+// Small card under the dropdown with the factory code and name
+function showCompanyBadge() {
+    const c = COMPANIES.find(x => x.code === companySelect.value);
+    companyBadge.hidden = !c;
+    if (c) {
+        companyBadge.querySelector(".badge-code").textContent = c.code;
+        companyBadge.querySelector(".badge-name").textContent = c.name;
+    }
+}
+
+companySelect.addEventListener("change", showCompanyBadge);
+
+companyForm.addEventListener("submit", function (event) {
+    event.preventDefault();
+    const c = COMPANIES.find(x => x.code === companySelect.value);
+    if (c) selectCompany(c);
+});
+
+function showCompanyPage() {
+    renderCompanyList();
+    appRoot.hidden = true;
+    startPage.hidden = true;
+    companyPage.hidden = false;
+    window.scrollTo(0, 0);
+}
+
+function selectCompany(c) {
+    currentCompany = c;
+    document.getElementById("startCompany").textContent = c.name;
+    document.getElementById("startCompanyCode").textContent = c.code;
+    document.getElementById("companyName").textContent = c.name;   // header chip
+    companyPage.hidden = true;
+    startPage.hidden = false;
+    window.scrollTo(0, 0);
+}
+
 startForm.addEventListener("submit", function (event) {
     event.preventDefault();
-    if (!DEPARTMENTS[deptSelect.value]) return;
+    if (!DEPARTMENTS[deptSelect.value] || !currentCompany) return;
 
     applyDepartment(deptSelect.value);
     startPage.hidden = true;
@@ -638,21 +765,26 @@ startForm.addEventListener("submit", function (event) {
     window.scrollTo(0, 0);
 });
 
+// "Change" on the section page -> back to the company list
+document.getElementById("backToCompany").addEventListener("click", showCompanyPage);
+
+// "Change" in the header -> back to the company list (then choose the section again)
 document.getElementById("changeDept").addEventListener("click", async function () {
     await resetScanner();
     setScanStatus("");
     startScannerBtn.hidden = false;
     stopScannerBtn.hidden = true;
 
-    appRoot.hidden = true;
-    startPage.hidden = false;
     deptSelect.value = currentDept || "";
+    showCompanyPage();
 });
 
 // 12. Init
 window.addEventListener("DOMContentLoaded", function () {
     resultSection.hidden = true;
     stopScannerBtn.hidden = true;
+    orderForm.noValidate = true;   // our own messages instead of browser pop-ups
     setupDateFields();       // dd-mm-yyyy text boxes with a calendar button
     setDefaultDates(true);   // dates default to today
+    renderCompanyList();     // first page: company names
 });
