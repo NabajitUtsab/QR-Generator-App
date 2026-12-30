@@ -421,3 +421,17 @@ footer { text-align: center; padding: 22px; color: var(--muted); font-size: 13px
 }
 /* Highlight the buyer dropdown when it is missing */
 .form-group select.invalid { border-color: var(--red); background-color: #fff5f5; }
+
+/* Searchable buyer dropdown */
+.combo { position: relative; }
+.form-group select.combo-source { position: absolute; bottom: 0; left: 0; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.combo-button { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 12px; font: inherit; text-align: left; color: var(--ink); background: #fff; border: 1px solid var(--line); border-radius: 8px; cursor: pointer; }
+.combo-button::after { content: "\25BE"; color: var(--muted); }
+.combo-button.empty { color: var(--muted); }
+.combo-button.invalid { border-color: var(--red); background: #fff5f5; }
+.combo-panel { position: absolute; top: calc(100% + 4px); left: 0; right: 0; z-index: 15; padding: 8px; background: #fff; border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 12px 28px rgba(19,33,60,.18); }
+.combo-panel input { width: 100%; }
+.combo-list { list-style: none; max-height: 240px; overflow-y: auto; margin-top: 6px; }
+.combo-list button { width: 100%; padding: 8px 10px; font: inherit; text-align: left; color: var(--ink); background: none; border: 0; border-radius: 6px; cursor: pointer; }
+.combo-list button:hover, .combo-list button:focus, .combo-list button.chosen { background: #e8eefc; }
+.combo-none { padding: 8px 10px; color: var(--muted); }
