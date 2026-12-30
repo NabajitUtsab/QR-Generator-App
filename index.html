@@ -81,9 +81,7 @@
                 <span><strong>Sticker printing</strong><small>Section-wise specification tags</small></span>
             </li>
         </ul>
-        <p class="hero-foot">Order Sticker QR System © 2027<br>
-            Designed & Maintained by <strong><a href="https://nabajitutsab.github.io/nabajitdeyutsab/" target="_blank"> Nabajit Kumar Dey Utsab</a></strong><br>
-        </p>
+        <p class="hero-foot">Order Sticker QR System &copy; 2027</p>
     </aside>
     <section class="welcome-card">
         <div class="steps" aria-label="Step 2 of 2">
@@ -198,7 +196,7 @@
                             <option>JC PENNEY</option>
                             <option>JUNKYARD</option>
                             <option>JV MILAVITSA CJSC</option>
-                            <option>LA VIE EN ROSE</option>
+                            <option>LA VIE EN ROSE (LVR)</option>
                             <option>LAUMA LINGERIE</option>
                             <option>LC WAIKIKI</option>
                             <option>LPP S.A.</option>
@@ -440,5 +438,82 @@
 <div id="toasts" role="alert"></div>
 
 <script src="script.js"></script>
+<script>
+    // Searchable Buyer name dropdown. The original <select> still holds the value.
+    (function () {
+        const select = document.getElementById("buyerName");
+        const make = (tag, cls) => Object.assign(document.createElement(tag), { className: cls });
+        const box = make("div", "combo"), button = make("button", "combo-button"),
+            panel = make("div", "combo-panel"), search = make("input", ""), list = make("ul", "combo-list");
+        button.type = "button";
+        button.setAttribute("aria-haspopup", "true");
+        search.type = "search";
+        search.placeholder = "Search buyer...";
+        search.setAttribute("aria-label", "Search buyer");
+        panel.hidden = true;
+        panel.append(search, list);
+        select.before(box);
+        box.append(select, button, panel);
+        select.classList.add("combo-source");
+        select.tabIndex = -1;
+
+        function show() {   // button text and red highlight follow the select
+            button.textContent = select.value || "Select buyer...";
+            button.classList.toggle("empty", !select.value);
+            button.classList.toggle("invalid", select.classList.contains("invalid"));
+        }
+        function close() {
+            panel.hidden = true;
+            button.setAttribute("aria-expanded", "false");
+        }
+        function choose(name) {
+            select.value = name;
+            select.dispatchEvent(new Event("change", { bubbles: true }));
+            show();
+            close();
+            button.focus();
+        }
+        function filter() {
+            const text = search.value.trim().toLowerCase();
+            const names = [...select.options].map(o => o.value).filter(n => n && n.toLowerCase().includes(text));
+            list.replaceChildren(...names.map(name => {
+                const item = make("li", ""), option = make("button", name === select.value ? "chosen" : "");
+                option.type = "button";
+                option.textContent = name;
+                option.addEventListener("click", () => choose(name));
+                item.append(option);
+                return item;
+            }));
+            if (!names.length) list.append(Object.assign(make("li", "combo-none"), { textContent: "No buyer found" }));
+        }
+        button.addEventListener("click", () => {
+            if (!panel.hidden) return close();
+            search.value = "";
+            filter();
+            panel.hidden = false;
+            button.setAttribute("aria-expanded", "true");
+            search.focus();
+        });
+        search.addEventListener("input", filter);
+        box.addEventListener("keydown", e => {
+            if (panel.hidden) return;
+            const items = [...list.querySelectorAll("button")];
+            const at = items.indexOf(document.activeElement);
+            if (e.key === "Escape") { close(); button.focus(); }
+            else if (e.key === "ArrowDown" && items.length) items[Math.min(at + 1, items.length - 1)].focus();
+            else if (e.key === "ArrowUp") (items[at - 1] || search).focus();
+            else if (e.key === "Enter" && e.target === search) { if (items.length) choose(items[0].textContent); }
+            else return;
+            e.preventDefault();
+        });
+        document.addEventListener("click", e => { if (!e.composedPath().includes(box)) close(); });
+        box.addEventListener("focusout", e => { if (e.relatedTarget && !box.contains(e.relatedTarget)) close(); });
+        select.addEventListener("focus", () => button.focus());
+        select.addEventListener("change", show);
+        select.form.addEventListener("reset", () => setTimeout(() => { show(); close(); }));
+        new MutationObserver(show).observe(select, { attributes: true, attributeFilter: ["class"] });
+        show();
+    })();
+</script>
 </body>
 </html>
