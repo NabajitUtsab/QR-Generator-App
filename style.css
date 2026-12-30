@@ -419,3 +419,5 @@ footer { text-align: center; padding: 22px; color: var(--muted); font-size: 13px
 .hero-foot a:visited {
     color: #fff;
 }
+/* Highlight the buyer dropdown when it is missing */
+.form-group select.invalid { border-color: var(--red); background-color: #fff5f5; }
