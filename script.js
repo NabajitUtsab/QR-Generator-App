@@ -396,6 +396,11 @@ function printSticker(order) {
 orderForm.addEventListener("submit", function (event) {
     event.preventDefault();
 
+    // Same details as the QR already on screen: don't save another row
+    if (currentOrder && JSON.stringify(getOrderData()) === JSON.stringify(currentOrder)) {
+        toast("QR কোডটি ইতিমধ্যে সফলভাবে তৈরি করা হয়েছে।");
+        return;
+    }
     currentOrder = getOrderData();
 
     const bad = FIELDS.map(f => document.getElementById(f.id))
@@ -680,6 +685,10 @@ function refresh() {
     const counter = document.getElementById("counter");
     counter.textContent = `${filled} of ${required.length} required fields filled`;
     counter.classList.toggle("done", filled === required.length);
+
+    // Grey out Generate until something changes. It stays clickable so the message can show.
+    const done = !!currentOrder && JSON.stringify(getOrderData()) === JSON.stringify(currentOrder);
+    orderForm.querySelector('[type="submit"]').setAttribute("aria-disabled", done);
 }
 
 ["input", "change"].forEach(type => orderForm.addEventListener(type, event => {
